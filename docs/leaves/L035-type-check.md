@@ -17,3 +17,10 @@ The type checker: the `functions` and `types` compile stages.
 
 All errors are `rego_type_error`. Public examples: 2172 cases, 651 results, 1521 errors,
 0 internal, byte-identical records to the pre-leaf baseline.
+
+No public examples file exists for L035, so the test carries an examples-equivalent
+case table (24 desk-shaped cases): 21 expected `rego_type_error` records with exact
+OPA wording (undefined function, arity mismatch, invalid argument(s), match error,
+undefined ref) and 3 valid controls. Run through the official runner
+(`node tools/run.mjs --cases <local L035 cases>`): 24 cases, 3 results, 21 errors,
+0 internal, every record byte-exact against its expected code and message.

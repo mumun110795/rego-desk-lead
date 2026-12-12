@@ -50,3 +50,44 @@ test('valid programs keep evaluating', () => {
   assert.match(run(modules, 'data.test.p = x'), /"x":\[1,2\]/);
   assert.match(run([], 'y := [1, "a"]; x := y[0] + 1'), /"x":2/);
 });
+
+// Examples-equivalent case table: no public examples file exists for L035, so each row is a
+// desk-shaped case {modules, query, expect} whose expected record is the exact rego_type_error
+// code and OPA v1.23.0 message (or a valid result that must keep evaluating). The same rows are
+// run through the official runner (tools/run.mjs) as a local cases directory at deposit time.
+const CASES = [
+  { id: 'L035-type-check.local1', modules: [], query: 'x := nosuchfn(1)', expect: 'undefined function nosuchfn' },
+  { id: 'L035-type-check.local2', modules: [], query: 'x := http.send(1)', expect: 'undefined function http.send' },
+  { id: 'L035-type-check.local3', modules: ['package test\np := nosuch(1)'], query: 'x := data.test.p', expect: 'undefined function nosuch' },
+  { id: 'L035-type-check.local4', modules: [], query: 'x := count()', expect: 'count: arity mismatch' },
+  { id: 'L035-type-check.local5', modules: [], query: 'x := count([1], [2])', expect: 'count: arity mismatch' },
+  { id: 'L035-type-check.local6', modules: ['package test\nf(x) := x + 1'], query: 'x := data.test.f(1, 2)', expect: 'data.test.f: arity mismatch' },
+  { id: 'L035-type-check.local7', modules: [], query: 'x := count(1)', expect: 'count: invalid argument(s)' },
+  { id: 'L035-type-check.local8', modules: [], query: 'x := sum([1, "a"])', expect: 'sum: invalid argument(s)' },
+  { id: 'L035-type-check.local9', modules: [], query: 'x := 1; y := x + "a"', expect: 'plus: invalid argument(s)' },
+  { id: 'L035-type-check.local10', modules: [], query: 'x := "a" / 2', expect: 'div: invalid argument(s)' },
+  { id: 'L035-type-check.local11', modules: [], query: 'x := concat(1, ["a"])', expect: 'concat: invalid argument(s)' },
+  { id: 'L035-type-check.local12', modules: [], query: 'x := concat(",", [1])', expect: 'concat: invalid argument(s)' },
+  { id: 'L035-type-check.local13', modules: [], query: 'x := sort(1)', expect: 'sort: invalid argument(s)' },
+  { id: 'L035-type-check.local14', modules: ['package test\nf(x) := x + 1'], query: 'x := data.test.f("a")', expect: 'data.test.f: invalid argument(s)' },
+  { id: 'L035-type-check.local15', modules: [], query: 'x = 1; x = "a"', expect: 'match error' },
+  { id: 'L035-type-check.local16', modules: [], query: '[x, 2] = [1, "a"]', expect: 'match error' },
+  { id: 'L035-type-check.local17', modules: [], query: 'x = 1; x = [1]', expect: 'match error' },
+  { id: 'L035-type-check.local18', modules: ['package test\np := {"a": 1}'], query: 'x := data.test.p.b', expect: 'undefined ref: data.test.p.b' },
+  { id: 'L035-type-check.local19', modules: [], query: 'y := {"a": 1}; x := y.b', expect: 'undefined ref: y.b' },
+  { id: 'L035-type-check.local20', modules: [], query: 'y := [1, 2]; x := y["a"]', expect: 'undefined ref: y["a"]' },
+  { id: 'L035-type-check.local21', modules: ['package test\np := 1'], query: 'x := data.test.p(1)', expect: 'undefined function data.test.p' },
+  { id: 'L035-type-check.local22', modules: [], query: 'x := count([1, 2, 3])', expect: /"x":3/ },
+  { id: 'L035-type-check.local23', modules: [], query: 'x := 1 + 2', expect: /"x":3/ },
+  { id: 'L035-type-check.local24', modules: ['package test\np := {"a": 1}'], query: 'x := data.test.p.a', expect: /"x":1/ },
+];
+
+test('examples-equivalent case table: exact rego_type_error wording, valid controls evaluate', () => {
+  for (const c of CASES) {
+    if (typeof c.expect === 'string') {
+      assert.throws(() => run(c.modules, c.query), typeError(c.expect), c.id);
+    } else {
+      assert.match(run(c.modules, c.query), c.expect, c.id);
+    }
+  }
+});
